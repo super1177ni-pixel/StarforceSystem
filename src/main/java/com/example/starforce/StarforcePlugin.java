@@ -252,6 +252,10 @@ public class StarforcePlugin extends JavaPlugin implements CommandExecutor, List
         return item.getItemMeta().getPersistentDataContainer().getOrDefault(starKey, PersistentDataType.INTEGER, 0);
     }
 
+    private Attribute attr(String key) {
+        return Registry.ATTRIBUTE.get(NamespacedKey.minecraft(key));
+    }
+
     private void setStarsAndStats(ItemStack item, int stars) {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return;
@@ -263,34 +267,43 @@ public class StarforcePlugin extends JavaPlugin implements CommandExecutor, List
         lore.add(0, ChatColor.GOLD + "스타포스: " + "★".repeat(stars) + "☆".repeat(MAX_STARS - stars));
         meta.setLore(lore);
 
-        meta.removeAttributeModifier(modKey);
-
         String name = item.getType().name();
+        Attribute targetAttr = null;
+        AttributeModifier.Operation op = AttributeModifier.Operation.ADD_NUMBER;
+        EquipmentSlotGroup slot = EquipmentSlotGroup.HAND;
+        double amount = 0;
+
         if (name.endsWith("_SWORD")) {
-            meta.addAttributeModifier(
-                    Attribute.ATTACK_SPEED,
-                    new AttributeModifier(modKey, stars * 0.15, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND)
-            );
+            targetAttr = attr("attack_speed");
+            amount = stars * 0.15;
+            slot = EquipmentSlotGroup.MAINHAND;
         } else if (name.endsWith("_HELMET")) {
-            meta.addAttributeModifier(
-                    Attribute.ARMOR_TOUGHNESS,
-                    new AttributeModifier(modKey, stars * 0.5, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.HEAD)
-            );
+            targetAttr = attr("armor_toughness");
+            amount = stars * 0.5;
+            slot = EquipmentSlotGroup.HEAD;
         } else if (name.endsWith("_CHESTPLATE")) {
-            meta.addAttributeModifier(
-                    Attribute.MAX_HEALTH,
-                    new AttributeModifier(modKey, stars * 1.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST)
-            );
+            targetAttr = attr("max_health");
+            amount = stars * 1.0;
+            slot = EquipmentSlotGroup.CHEST;
         } else if (name.endsWith("_LEGGINGS")) {
-            meta.addAttributeModifier(
-                    Attribute.KNOCKBACK_RESISTANCE,
-                    new AttributeModifier(modKey, Math.min(1.0, stars * 0.08), AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.LEGS)
-            );
+            targetAttr = attr("knockback_resistance");
+            amount = Math.min(1.0, stars * 0.08);
+            slot = EquipmentSlotGroup.LEGS;
         } else if (name.endsWith("_BOOTS")) {
-            meta.addAttributeModifier(
-                    Attribute.MOVEMENT_SPEED,
-                    new AttributeModifier(modKey, stars * 0.015, AttributeModifier.Operation.ADD_MULTIPLIED_BASE, EquipmentSlotGroup.FEET)
-            );
+            targetAttr = attr("movement_speed");
+            amount = stars * 0.015;
+            op = AttributeModifier.Operation.ADD_SCALAR;
+            slot = EquipmentSlotGroup.FEET;
+        }
+
+        if (targetAttr != null) {
+            meta.removeAttributeModifier(targetAttr);
+            if (stars > 0) {
+                meta.addAttributeModifier(
+                        targetAttr,
+                        new AttributeModifier(modKey, amount, op, slot)
+                );
+            }
         }
 
         item.setItemMeta(meta);
