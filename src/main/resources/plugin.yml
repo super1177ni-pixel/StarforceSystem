@@ -1,0 +1,8 @@
+name: StarforceSystem
+version: 1.1
+main: com.example.starforce.StarforcePlugin
+api-version: '1.21'
+commands:
+  sf:
+    description: 주문서 지급 및 강화 정보 명령어
+    usage: /sf <give|info>
